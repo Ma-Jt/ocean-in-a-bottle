@@ -1,0 +1,42 @@
+name: Publish v1.0.0
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/release-v1.yml']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  release:
+    if: github.repository == 'Ma-Jt/ocean-in-a-bottle' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Verify the finished file and publish the first stable release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if gh release view v1.0.0 -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo 'v1.0.0 already exists. Leaving it intact.'
+            exit 0
+          fi
+          curl --fail --silent --show-error --retry 3 -H 'Accept: application/vnd.github.raw+json' -H "Authorization: Bearer $GH_TOKEN" "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/contents/docs/index.html?ref=$GITHUB_SHA" > 'Ocean-in-a-Bottle.html'
+          echo '075212e8e5218b40d33ec3fb0ddc976e572694582f780c564c4ee8ad7340bc4d  Ocean-in-a-Bottle.html' | sha256sum --check
+          cat > notes.md <<'NOTES'
+          **[Ocean-in-a-Bottle.html](https://github.com/Ma-Jt/ocean-in-a-bottle/releases/download/v1.0.0/Ocean-in-a-Bottle.html)**（725 KiB）
+          
+          双击文件，在支持 WebGL 2 的浏览器中打开，可断网使用。
+          
+          落日照在帆船上，瓶口旁的小岛亮起灯塔。时间滑到晚上，海面会映出星光。
+          
+          [在线试玩](https://ma-jt.github.io/ocean-in-a-bottle/)　·　[图文介绍](https://github.com/Ma-Jt/ocean-in-a-bottle#readme)
+          
+          <details><summary>SHA-256</summary>
+          
+          `075212e8e5218b40d33ec3fb0ddc976e572694582f780c564c4ee8ad7340bc4d`
+          
+          </details>
+          NOTES
+          gh release create v1.0.0 'Ocean-in-a-Bottle.html' --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title '瓶中沧海 · Ocean in a Bottle · v1.0.0' --notes-file notes.md
